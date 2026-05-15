@@ -69,6 +69,10 @@ sys_dup(void)
 int
 sys_read(void)
 {
+
+extern int readcount;
+readcount++;
+
   struct file *f;
   int n;
   char *p;

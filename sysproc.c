@@ -14,6 +14,13 @@ sys_fork(void)
 }
 
 int
+sys_hello(void)
+{
+  cprintf("Hello from kernel\n");
+  return 0;
+}
+
+int
 sys_exit(void)
 {
   exit();
@@ -88,4 +95,13 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+
+extern int readcount;
+
+int
+sys_getreadcount(void)
+{
+  return readcount;
 }
