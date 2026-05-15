@@ -15,6 +15,8 @@
 
 // Fetch the int at addr from the current process.
 
+extern int sys_settickets(void);
+
 
 int readcount = 0;
 
@@ -134,6 +136,7 @@ static int (*syscalls[])(void) = {
 [SYS_close]   sys_close,
 [SYS_hello]   sys_hello,
 [SYS_getreadcount] sys_getreadcount,
+[SYS_settickets] sys_settickets,
 };
 
 void

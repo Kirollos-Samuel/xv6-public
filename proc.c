@@ -7,6 +7,27 @@
 #include "proc.h"
 #include "spinlock.h"
 
+uint randstate = 1;
+
+int
+random(int max)
+{
+  randstate = randstate * 1664525 + 1013904223;
+  return randstate % max;
+}
+
+int
+settickets(int number)
+{
+  struct proc *curproc = myproc();
+
+  if(number < 1)
+    return -1;
+
+  curproc->tickets = number;
+  return 0;
+}
+
 struct {
   struct spinlock lock;
   struct proc proc[NPROC];
@@ -88,6 +109,9 @@ allocproc(void)
 found:
   p->state = EMBRYO;
   p->pid = nextpid++;
+
+p->tickets = 10;
+
 
   release(&ptable.lock);
 
@@ -319,41 +343,60 @@ wait(void)
 //  - swtch to start running that process
 //  - eventually that process transfers control
 //      via swtch back to the scheduler.
+
 void
 scheduler(void)
 {
   struct proc *p;
   struct cpu *c = mycpu();
+
   c->proc = 0;
-  
+
   for(;;){
-    // Enable interrupts on this processor.
     sti();
 
-    // Loop over process table looking for process to run.
     acquire(&ptable.lock);
+
+    int totalTickets = 0;
+
+    // count total tickets
     for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
-      if(p->state != RUNNABLE)
-        continue;
-
-      // Switch to chosen process.  It is the process's job
-      // to release ptable.lock and then reacquire it
-      // before jumping back to us.
-      c->proc = p;
-      switchuvm(p);
-      p->state = RUNNING;
-
-      swtch(&(c->scheduler), p->context);
-      switchkvm();
-
-      // Process is done running for now.
-      // It should have changed its p->state before coming back.
-      c->proc = 0;
+      if(p->state == RUNNABLE)
+        totalTickets += p->tickets;
     }
-    release(&ptable.lock);
 
+    // choose winner
+    if(totalTickets > 0){
+
+      int winner = random(totalTickets);
+      int counter = 0;
+
+      for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+
+        if(p->state != RUNNABLE)
+          continue;
+
+        counter += p->tickets;
+
+        if(counter > winner){
+
+          c->proc = p;
+          switchuvm(p);
+          p->state = RUNNING;
+
+          swtch(&(c->scheduler), p->context);
+          switchkvm();
+
+          c->proc = 0;
+          break;
+        }
+      }
+    }
+
+    release(&ptable.lock);
   }
-}
+} 
+
 
 // Enter scheduler.  Must hold only ptable.lock
 // and have changed proc->state. Saves and restores

@@ -3,38 +3,30 @@
 #include "user.h"
 
 #define MAX 512
-#define MAX_LINES 100
 
-int main(int argc, char *argv[])
+int
+main(void)
 {
-  char buf[MAX];
-  char *lines[MAX_LINES];
-  int n, i, line_count = 0;
+    char c;
+    char line[MAX];
+    int index = 0;
 
-  // read input
-  n = read(0, buf, MAX);
+    while(read(0, &c, 1) > 0){
 
-  if(n <= 0){
-    printf(1, "no input\n");
-    exit();
-  }
+        if(c == '\n'){
+            
+            for(int j = index - 1; j >= 0; j--){
+                printf(1, "%c", line[j]);
+            }
 
-  // replace '\n' with '\0' and store line pointers
-  lines[line_count++] = buf;
+            printf(1, "\n");
+            index = 0;
 
-  for(i = 0; i < n; i++){
-    if(buf[i] == '\n'){
-      buf[i] = '\0';
-      if(i + 1 < n){
-        lines[line_count++] = &buf[i + 1];
-      }
+        } else {
+
+            line[index++] = c;
+        }
     }
-  }
 
-  // print in reverse order
-  for(i = line_count - 1; i >= 0; i--){
-    printf(1, "%s\n", lines[i]);
-  }
-	printf(1,"\n");
-  exit();
+    exit();
 }
